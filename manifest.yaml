@@ -1,7 +1,7 @@
 manifest_version: 1
 
 name: websitetoolbox-mcp
-description: MCP server for the Website Toolbox forum platform — exposes Categories, Topics, Posts, Users, User Groups, Conversations, Messages, Moderators, Tags, and Page Views via the Forum REST API.
+description: MCP server for the Website Toolbox forum platform — exposes Categories, Topics (with polls), Posts, Uploads, Users, User Groups, Conversations, Messages, Moderators, Tags, Page Views, Settings, and Webhooks via the Forum REST API.
 source: https://github.com/webtoolbox/websitetoolbox-mcp
 
 transport:

@@ -11,6 +11,58 @@ if (!API_KEY) {
   process.exit(1);
 }
 
+// Event names accepted by POST /api/webhook-endpoints (admin area > Integrate > Webhook).
+const WEBHOOK_EVENTS = [
+  "aimoderatedmessage.created",
+  "censoredmessage.created",
+  "conversation.created",
+  "conversationuser.updated",
+  "email.created",
+  "followedcategory.created",
+  "followedcategory.updated",
+  "followedcategory.deleted",
+  "followedtopic.created",
+  "followedtopic.updated",
+  "followedtopic.deleted",
+  "message.created",
+  "message.deleted",
+  "notification.created",
+  "notification.updated",
+  "pageview.created",
+  "poll.created",
+  "poll.updated",
+  "poll.deleted",
+  "polloption.created",
+  "polloption.updated",
+  "polloption.deleted",
+  "pollvote.created",
+  "post.created",
+  "post.approved",
+  "post.updated",
+  "post.deleted",
+  "postvote.created",
+  "postvote.updated",
+  "postvote.deleted",
+  "search.created",
+  "topic.created",
+  "topic.updated",
+  "topic.deleted",
+  "topictag.created",
+  "topictag.deleted",
+  "user.created",
+  "user.approved",
+  "user.updated",
+  "user.deleted",
+  "user.email.verified",
+  "user.referred",
+  "user.payment.received",
+  "user.paid_subscription.started",
+  "user.paid_subscription.ended",
+  "usergroup.created",
+  "usergroup.updated",
+  "usergroup.deleted",
+];
+
 const client = new ApiClient({
   apiKey: API_KEY,
   username: process.env.WEBSITETOOLBOX_USERNAME,
@@ -19,7 +71,7 @@ const client = new ApiClient({
 
 const server = new McpServer({
   name: "websitetoolbox-mcp",
-  version: "1.1.0",
+  version: "1.2.0",
 });
 
 // ── Categories ──────────────────────────────────────────
@@ -120,6 +172,7 @@ server.tool("create_topic", "Create a new topic with an initial post", {
   content: z.string().describe("Initial post content (HTML allowed)"),
   username: z.string().describe("Username of the author"),
   categoryId: z.number().optional().describe("Category to post in"),
+  attachmentIds: z.array(z.number()).optional().describe("Attachment IDs from upload_file to attach (each ID can be linked once)"),
 }, { title: "Create Topic", destructiveHint: true }, async (params) => {
   const data = await client.createTopic(params);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
@@ -165,6 +218,7 @@ server.tool("create_post", "Create a new post (reply) in a topic", {
   content: z.string().describe("Post content (HTML allowed)"),
   username: z.string().describe("Username of the author"),
   topicId: z.number().describe("Topic to post in"),
+  attachmentIds: z.array(z.number()).optional().describe("Attachment IDs from upload_file to attach (each ID can be linked once)"),
 }, { title: "Create Post", destructiveHint: true }, async (params) => {
   const data = await client.createPost(params);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
@@ -209,6 +263,8 @@ server.tool("create_user", "Create a new forum user", {
   name: z.string().optional().describe("Display name"),
   userGroups: z.array(z.number()).optional().describe("User group IDs"),
   signature: z.string().optional().describe("User signature"),
+  suppressEmails: z.boolean().optional().describe("Skip the welcome, email verification and admin notification emails"),
+  followedContentNotifications: z.boolean().optional().describe("Notify the member about new posts in content they follow"),
 }, { title: "Create User", destructiveHint: true }, async (params) => {
   const data = await client.createUser(params);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
@@ -319,6 +375,7 @@ server.tool("add_users_to_group", "Add users to a user group", {
   userIds: z.array(z.number()).optional().describe("User IDs to add"),
   usernames: z.array(z.string()).optional().describe("Usernames to add"),
   emailAddresses: z.array(z.string()).optional().describe("Emails to add"),
+  suppressEmails: z.boolean().optional().describe("Skip the welcome email the membership change would otherwise send"),
 }, { title: "Add Users to Group", destructiveHint: true }, async ({ usergroupId, ...rest }) => {
   const data = await client.addUserToGroup(usergroupId, rest);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
@@ -329,6 +386,7 @@ server.tool("remove_users_from_group", "Remove users from a user group", {
   userIds: z.array(z.number()).optional().describe("User IDs to remove"),
   usernames: z.array(z.string()).optional().describe("Usernames to remove"),
   emailAddresses: z.array(z.string()).optional().describe("Emails to remove"),
+  suppressEmails: z.boolean().optional().describe("Skip the email the membership change would otherwise send"),
 }, { title: "Remove Users from Group", destructiveHint: true }, async ({ usergroupId, ...rest }) => {
   const data = await client.removeUserFromGroup(usergroupId, rest);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
@@ -392,8 +450,17 @@ server.tool("create_message", "Send a message in a conversation", {
   conversationId: z.number().describe("The conversation ID"),
   message: z.string().describe("Message content"),
   userId: z.number().optional().describe("Sender user ID"),
-}, { title: "Send Message", destructiveHint: true }, async ({ conversationId, message, userId }) => {
-  const data = await client.createMessage(conversationId, { message, userId });
+  attachmentIds: z.array(z.number()).optional().describe("Attachment IDs from upload_file to attach (each ID can be linked once)"),
+}, { title: "Send Message", destructiveHint: true }, async ({ conversationId, message, userId, attachmentIds }) => {
+  const data = await client.createMessage(conversationId, { message, userId, attachmentIds });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("delete_message", "Delete a private message in a conversation (permanent)", {
+  conversationId: z.number().describe("The conversation ID"),
+  messageId: z.number().describe("The message ID"),
+}, { title: "Delete Message", destructiveHint: true }, async ({ conversationId, messageId }) => {
+  const data = await client.deleteMessage(conversationId, messageId);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 
@@ -504,6 +571,69 @@ server.tool("list_topic_followers", "List users following a topic (admin/moderat
   page: z.number().optional().describe("Page number"),
 }, { title: "List Topic Followers", readOnlyHint: true }, async ({ topicId, limit, page }) => {
   const data = await client.listTopicFollowers(topicId, { limit, page });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── Polls ───────────────────────────────────────────────
+
+server.tool("save_topic_poll", "Create or update the poll on a topic", {
+  topicId: z.number().describe("The topic ID the poll belongs to"),
+  question: z.string().describe("The poll question"),
+  options: z.array(z.object({
+    title: z.string().describe("The text of the poll option"),
+    votes: z.number().optional().describe("Votes for this option; an existing option keeps its current votes when omitted"),
+  })).describe("The poll options in the order they are shown (at least two)"),
+  multipleChoice: z.boolean().optional().describe("Allow members to vote for more than one option (default false)"),
+  publicVotes: z.boolean().optional().describe("Make the names of the members who voted public (default false)"),
+  closeVotingManually: z.boolean().optional().describe("Close voting immediately"),
+  closeVotingDaysAfterCreation: z.number().optional().describe("Close voting this many days after the poll is created"),
+}, { title: "Save Topic Poll", destructiveHint: true }, async ({ topicId, question, options, multipleChoice, publicVotes, closeVotingManually, closeVotingDaysAfterCreation }) => {
+  const closeVoting = closeVotingManually !== undefined || closeVotingDaysAfterCreation !== undefined
+    ? { manually: closeVotingManually, daysAfterCreation: closeVotingDaysAfterCreation }
+    : undefined;
+  const data = await client.saveTopicPoll(topicId, { question, options, multipleChoice, publicVotes, closeVoting });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("delete_topic_poll", "Delete the poll on a topic (permanent)", {
+  topicId: z.number().describe("The topic ID the poll belongs to"),
+}, { title: "Delete Topic Poll", destructiveHint: true }, async ({ topicId }) => {
+  const data = await client.deleteTopicPoll(topicId);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── Settings ────────────────────────────────────────────
+
+server.tool("get_settings", "Get the forum's settings (custom head HTML and terms/rules text)", {}, { title: "Get Settings", readOnlyHint: true }, async () => {
+  const data = await client.getSettings();
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── Webhook Endpoints ───────────────────────────────────
+
+server.tool("create_webhook_endpoint", "Create or update a webhook endpoint that receives forum events (administrator only)", {
+  url: z.string().describe("The absolute http(s) URL the event payloads are POSTed to"),
+  events: z.array(z.string()).describe("Event names that trigger this webhook. Supported events: " + WEBHOOK_EVENTS.join(", ")),
+}, { title: "Create Webhook Endpoint", destructiveHint: true }, async ({ url, events }) => {
+  const data = await client.createWebhookEndpoint({ url, events });
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+server.tool("delete_webhook_endpoint", "Delete a webhook endpoint (permanent)", {
+  webhookEndpointId: z.number().describe("The webhook endpoint ID"),
+}, { title: "Delete Webhook Endpoint", destructiveHint: true }, async ({ webhookEndpointId }) => {
+  const data = await client.deleteWebhookEndpoint(webhookEndpointId);
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+});
+
+// ── Uploads ─────────────────────────────────────────────
+
+server.tool("upload_file", "Upload a file to the forum and get its attachment record; pass the returned id in a post or message attachmentIds", {
+  filePath: z.string().optional().describe("Absolute path of a local file to upload"),
+  fileBase64: z.string().optional().describe("Base64-encoded file contents (used instead of filePath)"),
+  fileName: z.string().optional().describe("File name to record (defaults to the filePath name)"),
+}, { title: "Upload File", destructiveHint: true }, async (params) => {
+  const data = await client.uploadFile(params);
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 });
 

@@ -1,12 +1,12 @@
 {
   "name": "io.github.webtoolbox/websitetoolbox-mcp",
   "description": "Community forum management \u2014 posts, users, search, and moderation via the Website Toolbox API.",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "websitetoolbox-mcp",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "transport": {
         "type": "stdio"
       }

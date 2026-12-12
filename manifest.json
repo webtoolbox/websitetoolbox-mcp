@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "websitetoolbox-mcp",
   "display_name": "Website Toolbox Forum",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Chat with your forum using AI. Manage categories, topics, posts, users, and private messages on your Website Toolbox community.",
-  "long_description": "The Website Toolbox MCP server connects your AI assistant to your forum. You can list, create, edit, and delete categories, topics, and posts. Manage users, user groups, and moderators. Send and read private messages. View analytics, tags, notifications, and more. Requires a Website Toolbox forum and an API key from your forum's Integrate > API settings.",
+  "long_description": "The Website Toolbox MCP server connects your AI assistant to your forum. You can list, create, edit, and delete categories, topics, and posts, and manage the poll on a topic. Upload files to attach to posts and messages. Manage users, user groups, and moderators. Send and read private messages. Create and delete webhook endpoints, and read your forum's settings, tags, notifications, and analytics. Requires a Website Toolbox forum and an API key from your forum's Integrate > API settings.",
   "author": {
     "name": "Website Toolbox",
     "email": "support@websitetoolbox.com",
@@ -160,6 +160,34 @@
     {
       "name": "list_page_views",
       "description": "List page view analytics"
+    },
+    {
+      "name": "delete_message",
+      "description": "Delete a private message in a conversation"
+    },
+    {
+      "name": "save_topic_poll",
+      "description": "Create or update the poll on a topic"
+    },
+    {
+      "name": "delete_topic_poll",
+      "description": "Delete the poll on a topic"
+    },
+    {
+      "name": "get_settings",
+      "description": "Get the forum's settings"
+    },
+    {
+      "name": "create_webhook_endpoint",
+      "description": "Create or update a webhook endpoint"
+    },
+    {
+      "name": "delete_webhook_endpoint",
+      "description": "Delete a webhook endpoint"
+    },
+    {
+      "name": "upload_file",
+      "description": "Upload a file to the forum"
     }
   ],
   "tools_generated": true,

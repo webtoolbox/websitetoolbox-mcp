@@ -16,15 +16,20 @@ Chat with your forum using AI. The Website Toolbox MCP server lets you manage ca
 | Resource | Tools |
 |---|---|
 | **Categories** | list, get, create, update, delete, list permissions, update permissions |
-| **Topics** | list, get, create, update, delete |
-| **Posts** | list, get, create, update, delete |
+| **Topics** | list, get, create, update, delete, list followers |
+| **Polls** | save (create or update), delete |
+| **Posts** | list, get, create, update, delete, list edits |
+| **Uploads** | upload a file |
 | **Users** | list, get, create, update, delete, follow topics, unfollow topics |
 | **User Groups** | list, get, create, update, delete, add users, remove users |
 | **Conversations** | list, get, create, delete |
-| **Messages** | list, get, create |
+| **Messages** | list, get, create, delete |
 | **Moderators** | list, get, create, update, delete |
 | **Tags** | list |
 | **Page Views** | list |
+| **Notifications** | list |
+| **Settings** | get |
+| **Webhooks** | create, delete |
 
 ---
 

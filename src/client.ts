@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { basename } from "node:path";
+
 const BASE_URL = "https://api.websitetoolbox.com/v1";
 
 export interface ApiClientOptions {
@@ -42,6 +45,29 @@ export class ApiClient {
     const init: RequestInit = { method, headers: this.headers };
     if (body) init.body = JSON.stringify(body);
     const res = await fetch(url, init);
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`API error ${res.status}: ${text}`);
+    }
+    return res.json() as Promise<T>;
+  }
+
+  private get authHeaders(): Record<string, string> {
+    const h: Record<string, string> = {
+      "x-api-key": this.apiKey,
+      Accept: "application/json",
+    };
+    if (this.username) h["x-api-username"] = this.username;
+    if (this.email) h["x-api-email"] = this.email;
+    return h;
+  }
+
+  private async requestForm<T>(path: string, form: FormData): Promise<T> {
+    const res = await fetch(`${BASE_URL}${path}`, {
+      method: "POST",
+      headers: this.authHeaders,
+      body: form,
+    });
     if (!res.ok) {
       const text = await res.text();
       throw new Error(`API error ${res.status}: ${text}`);
@@ -148,6 +174,7 @@ export class ApiClient {
     content: string;
     username: string;
     categoryId?: number;
+    attachmentIds?: number[];
   }) {
     return this.request("POST", "/api/topics", data);
   }
@@ -166,6 +193,23 @@ export class ApiClient {
 
   async deleteTopic(topicId: number) {
     return this.request("DELETE", `/api/topics/${topicId}`);
+  }
+
+  async saveTopicPoll(
+    topicId: number,
+    data: {
+      question: string;
+      options: { title: string; votes?: number }[];
+      multipleChoice?: boolean;
+      publicVotes?: boolean;
+      closeVoting?: { manually?: boolean; daysAfterCreation?: number };
+    }
+  ) {
+    return this.request("POST", `/api/topics/${topicId}/poll`, data);
+  }
+
+  async deleteTopicPoll(topicId: number) {
+    return this.request("DELETE", `/api/topics/${topicId}/poll`);
   }
 
   // ── Posts ───────────────────────────────────────────────
@@ -190,6 +234,7 @@ export class ApiClient {
     content: string;
     username: string;
     topicId: number;
+    attachmentIds?: number[];
   }) {
     return this.request("POST", "/api/posts", data);
   }
@@ -222,6 +267,8 @@ export class ApiClient {
     name?: string;
     userGroups?: number[];
     signature?: string;
+    suppressEmails?: boolean;
+    followedContentNotifications?: boolean;
   }) {
     return this.request("POST", "/api/users", data);
   }
@@ -285,6 +332,7 @@ export class ApiClient {
       userIds?: number[];
       usernames?: string[];
       emailAddresses?: string[];
+      suppressEmails?: boolean;
     }
   ) {
     return this.request("POST", `/api/usergroups/${usergroupId}/users`, data);
@@ -296,6 +344,7 @@ export class ApiClient {
       userIds?: number[];
       usernames?: string[];
       emailAddresses?: string[];
+      suppressEmails?: boolean;
     }
   ) {
     return this.request(
@@ -358,12 +407,19 @@ export class ApiClient {
 
   async createMessage(
     conversationId: number,
-    data: { message: string; userId?: number }
+    data: { message: string; userId?: number; attachmentIds?: number[] }
   ) {
     return this.request(
       "POST",
       `/api/conversations/${conversationId}/messages`,
       data
+    );
+  }
+
+  async deleteMessage(conversationId: number, messageId: number) {
+    return this.request(
+      "DELETE",
+      `/api/conversations/${conversationId}/messages/${messageId}`
     );
   }
 
@@ -459,5 +515,46 @@ export class ApiClient {
     if (params?.limit) qp.limit = String(params.limit);
     if (params?.page) qp.page = String(params.page);
     return this.request("GET", `/api/topics/${topicId}/followers`, undefined, qp);
+  }
+
+  // ── Settings ────────────────────────────────────────────
+
+  async getSettings() {
+    return this.request("GET", "/api/settings");
+  }
+
+  // ── Webhook Endpoints ───────────────────────────────────
+
+  async createWebhookEndpoint(data: { url: string; events: string[] }) {
+    return this.request("POST", "/api/webhook-endpoints", data);
+  }
+
+  async deleteWebhookEndpoint(webhookEndpointId: number) {
+    return this.request(
+      "DELETE",
+      `/api/webhook-endpoints/${webhookEndpointId}`
+    );
+  }
+
+  // ── Uploads ─────────────────────────────────────────────
+
+  async uploadFile(data: {
+    filePath?: string;
+    fileName?: string;
+    fileBase64?: string;
+  }) {
+    let bytes: Buffer;
+    let fileName = data.fileName;
+    if (data.filePath) {
+      bytes = await readFile(data.filePath);
+      if (!fileName) fileName = basename(data.filePath);
+    } else if (data.fileBase64) {
+      bytes = Buffer.from(data.fileBase64, "base64");
+    } else {
+      throw new Error("Provide either filePath or fileBase64.");
+    }
+    const form = new FormData();
+    form.append("file", new Blob([new Uint8Array(bytes)]), fileName || "upload");
+    return this.requestForm("/api/upload", form);
   }
 }
