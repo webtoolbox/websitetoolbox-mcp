@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "websitetoolbox-mcp",
   "display_name": "Website Toolbox Forum",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Chat with your forum using AI. Manage categories, topics, posts, users, and private messages on your Website Toolbox community.",
   "long_description": "The Website Toolbox MCP server connects your AI assistant to your forum. You can list, create, edit, and delete categories, topics, and posts, and manage the poll on a topic. Upload files to attach to posts and messages. Manage users, user groups, and moderators. Send and read private messages. Create and delete webhook endpoints, and read your forum's settings, tags, notifications, and analytics. Requires a Website Toolbox forum and an API key from your forum's Integrate > API settings.",
   "author": {
