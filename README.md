@@ -111,6 +111,10 @@ npx websitetoolbox-mcp
 
 This MCP server wraps the [Website Toolbox REST API](https://www.websitetoolbox.com/docs/api/). See the full API documentation at [https://www.websitetoolbox.com/docs/api/](https://www.websitetoolbox.com/docs/api/) or the [API Documentation](https://www.websitetoolbox.com/support/api-documentation-663) support article for details on authentication, endpoints, and rate limits.
 
+## Security
+
+To report a security vulnerability, follow [SECURITY.md](SECURITY.md).
+
 ## License
 
 MIT
